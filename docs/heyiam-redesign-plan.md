@@ -159,17 +159,17 @@ Libraries: **none**. APIs used: CSS keyframes/transitions, `requestAnimationFram
 
 ## 6. Build steps (one commit each)
 
-- [ ] **1. Plan** (this file). Commit `docs/heyiam-redesign-plan.md`.
-- [ ] **2. Tokens + base + type.** New `assets/css/site.css` with the token set, light/dark by `data-theme`, 13.5px system type, links, selection, focus, skip link. `index.html` reduced to the new shell (chrome, stage, apps, about, hello, colophon) with content in place and *no animation yet*. Old inline CSS/JS removed; contact + notch scripts moved to `assets/js/` untouched in logic. Check: page reads as the heyiam.dk text layout at 1440 and 390; form still works.
-- [ ] **3. Reel + load sequence (M1, M2, M3).** The strip as a native scroller with mixed ratios, captions, hover lean (M17), develop/rise keyframes. Check the first-paint frames against the sampled values.
-- [ ] **4. Pinned roll (M4, M5, M10, M11, M12).** Sticky stage, track height, lerped transform, counter, hint, spinning star. Check: wheel, trackpad, scrollbar drag, resize.
-- [ ] **5. Drag, fling, arrows, focus (M6, M7, M8).**
-- [ ] **6. Edge blurs (M9).**
-- [ ] **7. Nav: spy, fill line, glide, mark (M13, M14, M15).** Include theme text control.
-- [ ] **8. Strip / grid with View Transitions (M16)** + grid layout + phone grid.
-- [ ] **9. Apps + about + hello + colophon** pieces and hovers (M18, M19), contact form restyle, Selah notch button and overlay restyle.
-- [ ] **10. Phone pass** at 320 / 375 / 390 / 414 / 768: native snap reel, nav, apps, form, overlay.
-- [ ] **11. Final pass:** side-by-side screenshots vs heyiam.dk, reduced-motion (M21), scroll performance trace, form submit test (fetch intercepted, `access_key` unchanged), no horizontal overflow, console clean, no references to removed fonts.
+- [x] **1. Plan** (this file). Commit `docs/heyiam-redesign-plan.md`.
+- [x] **2. Tokens + base + type.** New `assets/css/site.css` with the token set, light/dark by `data-theme`, 13.5px system type, links, selection, focus, skip link. `index.html` reduced to the new shell (chrome, stage, apps, about, hello, colophon) with content in place and *no animation yet*. Old inline CSS/JS removed; contact + notch scripts moved to `assets/js/` untouched in logic. Check: page reads as the heyiam.dk text layout at 1440 and 390; form still works.
+- [x] **3. Reel + load sequence (M1, M2, M3).** The strip as a native scroller with mixed ratios, captions, hover lean (M17), develop/rise keyframes. Check the first-paint frames against the sampled values.
+- [x] **4. Pinned roll (M4, M5, M10, M11, M12).** Sticky stage, track height, lerped transform, counter, hint, spinning star. Check: wheel, trackpad, scrollbar drag, resize.
+- [x] **5. Drag, fling, arrows, focus (M6, M7, M8).**
+- [x] **6. Edge blurs (M9).**
+- [x] **7. Nav: spy, fill line, glide, mark (M13, M14, M15).** Include theme text control.
+- [x] **8. Strip / grid with View Transitions (M16)** + grid layout + phone grid.
+- [x] **9. Apps + about + hello + colophon** pieces and hovers (M18, M19), contact form restyle, Selah notch button and overlay restyle.
+- [x] **10. Phone pass** at 320 / 375 / 390 / 414 / 768: native snap reel, nav, apps, form, overlay.
+- [x] **11. Final pass:** side-by-side screenshots vs heyiam.dk, reduced-motion (M21), scroll performance trace, form submit test (fetch intercepted, `access_key` unchanged), no horizontal overflow, console clean, no references to removed fonts.
 
 ## Global constraints
 
@@ -188,3 +188,18 @@ Inputs most likely to bite, and the step whose check covers each:
 3. **Keyboard users**: Tab through frames (focused frame must scroll into view without breaking the pin), arrows must not fire in the form fields, notch dialog focus trap: steps 5 and 9.
 4. **Reduced motion**: no spin, no glide, no blur-in, roll immediate, notch timers shortened: step 11.
 5. **Form**: submit failure shows the fallback email; success state and "send another"; honeypot untouched: step 11 (intercepted fetch).
+
+## Final-pass results (step 11)
+
+Run in a real browser against `python3 -m http.server`:
+
+- **Resize while pinned** (1440, 800, 1920): track height equals strip travel + viewport height; last frame and the github button end inside the viewport; counter reads 13/13.
+- **Short viewport** (1280x500): pin off, native scroller, no horizontal overflow; pin returns at height 900.
+- **Keyboard**: arrow keys inside the form fields do not step the roll.
+- **Reduced motion**: frames visible at once, star and dot animations off, roll follows scroll with no lerp, no spin.
+- **Form** (fetch intercepted, nothing sent): failure shows the fallback email line and keeps the typed text; success shows the sent state, "send another" resets; honeypot blocks the request; payload carries the unchanged `access_key`.
+- **Scroll performance** (1440x900, 475 frames of programmatic scrolling top to bottom and back): avg 16.7ms, p99 18.5ms, max 19ms, no frame over 20ms, no long tasks.
+- **Console**: no page errors. No references to the removed fonts or the old page's classes.
+- **Screenshots** of this page (light): `docs/screens/`. heyiam.dk captures used for comparison are not committed.
+
+Not reproduced: M20 (autoplaying video inside frames). Blaise has no screen recordings, so frames are stills with the same develop and hover motion.
