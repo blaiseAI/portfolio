@@ -222,7 +222,6 @@ h1 { font-weight: 500; letter-spacing: -.004em; color: var(--ink); margin-bottom
 }
 .strip::-webkit-scrollbar { display: none; }
 .shot {
-  container-type: inline-size;
   flex: none;
   width: min(80vw, var(--hm) * var(--s) * var(--r));
   scroll-snap-align: center;
@@ -357,6 +356,49 @@ h1 { font-weight: 500; letter-spacing: -.004em; color: var(--ink); margin-bottom
 .shot > a:focus-visible { outline: none; }
 .shot > a:focus-visible .frame { outline: 1.5px solid var(--ink); outline-offset: 4px; overflow: visible; }
 .shot > a:focus-visible .frame img { border-radius: var(--radius); }
+
+/* desktop: the strip is pinned and vertical scroll drives the roll -------- */
+@media (min-width: 721px) and (min-height: 560px) and (hover: hover) and (pointer: fine) {
+  .js [data-view="strip"] .stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    overflow: clip;
+  }
+  .js [data-view="strip"] .reel {
+    container-type: size;
+    overflow-x: clip;
+    overflow-y: visible;
+    cursor: grab;
+  }
+  .js [data-view="strip"] .reel.is-dragging { cursor: grabbing; }
+  .js [data-view="strip"] .reel.is-dragging a { pointer-events: none; }
+  .js [data-view="strip"] .strip {
+    width: max-content;
+    height: 100%;
+    gap: 0;
+    padding: 30px var(--gutter) 18px;
+    overflow: visible;
+    scroll-snap-type: none;
+    will-change: transform;
+  }
+  .js [data-view="strip"] .strip .shot {
+    /* frame height follows the band up to --strip-max (then it centres in the band) and never lets a
+       wide piece outgrow the screen; --s scales it, --y staggers it up or down inside the band */
+    --mh: min(100cqh - 94px, 56cqw, var(--strip-max));
+    --h: calc(var(--mh) * var(--s));
+    width: calc(var(--h) * var(--r));
+    margin-top: calc((100cqh - 94px - var(--mh)) / 2 + (var(--mh) - var(--h)) * (var(--y) + 1) / 2);
+    margin-left: calc(var(--g) * var(--mh) / 85);
+  }
+  .js [data-view="strip"] .fin { margin-left: min(18cqh, 130px); }
+  .js [data-view="strip"] .hint { display: block; transition: opacity .4s; }
+  .js [data-view="strip"] .hint + .views { margin-left: 18px; }
+  .is-moved .hint { opacity: 0; }
+}
 
 /* phone ------------------------------------------------------------- */
 @media (max-width: 720px) {
