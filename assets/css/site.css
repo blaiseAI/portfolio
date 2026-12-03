@@ -346,6 +346,7 @@ h1 { font-weight: 500; letter-spacing: -.004em; color: var(--ink); margin-bottom
 .prose { max-width: 560px; margin-top: 26px; display: grid; gap: 1.1em; text-wrap: pretty; }
 .about .pills { max-width: 560px; margin-top: 22px; }
 .about .pills + .pills { margin-top: 6px; }
+.about .badge { max-width: 100%; white-space: normal; line-height: 1.3; border-radius: 15px; } /* a long tag wraps inside the column instead of poking out */
 
 /* hello: the question, then the links, then the form; pushed to the foot of the screen */
 .outro { margin-top: auto; padding-bottom: clamp(72px, 12vh, 132px); }
