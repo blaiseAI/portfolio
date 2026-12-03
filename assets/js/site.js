@@ -322,6 +322,33 @@
     if (s) go(shots.indexOf(s), true); else scrollTo(0, top + dist);
   });
 
+  /* strip / grid: the frames glide to their new places (View Transitions, where they can really run) */
+  var shotFrames = shots.map(function (sh) { return $('.frame', sh); });
+  var toggles = $$('.views button');
+  var morph = function (fn, done) {
+    if (!d.startViewTransition || still.matches || d.hidden) { fn(); if (done) done(); return; }
+    var t = d.startViewTransition(fn);
+    t.ready.catch(function () {});
+    if (done) t.finished.then(done, done);
+  };
+  toggles.forEach(function (b) {
+    on(b, 'click', function () {
+      var v = b.getAttribute('data-view');
+      if (v === mode) return;
+      stopGlide(); unhop();
+      shotFrames.forEach(function (f, i) { f.style.viewTransitionName = 'shot-' + i; });
+      morph(function () {
+        mode = v;
+        body.setAttribute('data-view', v);
+        toggles.forEach(function (t) { t.setAttribute('aria-pressed', String(t === b)); });
+        measure();
+        scrollTo(0, 0);
+        strip.scrollLeft = 0;
+        frame(true);
+      }, function () { shotFrames.forEach(function (f) { f.style.viewTransitionName = ''; }); });
+    });
+  });
+
   on(window, 'resize', function () { requestAnimationFrame(measure); });
   on(pin, 'change', measure);
   if ('ResizeObserver' in window) new ResizeObserver(function () { measure(); }).observe(reel);

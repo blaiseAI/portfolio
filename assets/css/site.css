@@ -446,6 +446,24 @@ h1 { font-weight: 500; letter-spacing: -.004em; color: var(--ink); margin-bottom
   .is-moved .hint { opacity: 0; }
 }
 
+/* grid view: a justified index sheet, real aspect ratios, in order ---------- */
+[data-view="grid"] .meter { order: 1; margin: 30px 0 18px; }
+[data-view="grid"] .reel { order: 2; }
+[data-view="grid"] .strip {
+  --row: clamp(200px, min(21vw, 150px + 10.5vw), 400px);   /* the same up to ~1440px, then it keeps growing gently */
+  flex-wrap: wrap;
+  gap: clamp(30px, 1.8vw, 44px) clamp(20px, 1.2vw, 30px);
+  padding: 0 var(--gutter) 20px;
+  overflow: visible;
+  scroll-snap-type: none;
+}
+[data-view="grid"] .strip::after { content: ""; flex: 10 1 0; }   /* a spacer, so the last row does not stretch */
+[data-view="grid"] .strip .shot { flex: var(--r) 1 calc(var(--r) * var(--row)); width: auto; min-width: 0; margin-top: 0; }
+[data-view="grid"] .fin,
+[data-view="grid"] .reel .edge,
+[data-view="grid"] .count,
+[data-view="grid"] .hint { display: none; }
+
 /* phone ------------------------------------------------------------- */
 @media (max-width: 720px) {
   :root { --gutter: 22px; --edge: 26px; --radius: 9px; }
@@ -460,6 +478,9 @@ h1 { font-weight: 500; letter-spacing: -.004em; color: var(--ink); margin-bottom
   .shot { width: min(84vw, var(--q) * 250px, var(--r) * 270px); }
   .meter { margin-top: 8px; }
   .fin { align-self: flex-start; margin-top: 95px; }
+  [data-view="grid"] .meter { margin: 22px 0 12px; }
+  [data-view="grid"] .strip { --row: 96px; gap: 22px 10px; }
+  [data-view="grid"] .strip .cap .no { display: none; }
   .section { padding-top: 88px; }
   .app { grid-template-columns: 44px minmax(0, 1fr); gap: 0 14px; padding: 20px 0; }
   .app-icon { width: 44px; height: 44px; border-radius: 10px; }
@@ -476,6 +497,10 @@ h1 { font-weight: 500; letter-spacing: -.004em; color: var(--ink); margin-bottom
   .js .corner > :nth-child(2) { animation-delay: 60ms; }
   .js .corner > :nth-child(3) { animation-delay: 120ms; }
   .js .meter, .js .controls { animation: rise .9s var(--ease) .5s backwards; }
+
+  /* strip / grid: the frames glide to their new places */
+  ::view-transition-group(*) { animation-duration: .6s; animation-timing-function: cubic-bezier(.3, .8, .2, 1); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; }
 }
 @keyframes develop { from { filter: blur(18px); opacity: 0; transform: scale(.97); } }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
