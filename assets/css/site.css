@@ -15,7 +15,7 @@
   color-scheme: light;
   --bg: #fff;
   --ink: #151515;
-  --ink-2: #858582;
+  --ink-2: #6f6f6c;          /* 5.0:1 on --bg, 4.6:1 on --soft: AA for body text */
   --ink-3: #8c8c89;          /* strokes and hover underlines only, never text */
   --line: rgb(0 0 0 / .08);
   --line-2: rgb(0 0 0 / .18);
@@ -37,7 +37,7 @@
 /* dark: follows the system unless the toggle chose a theme (data-theme is set before paint) */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0e0e0e; --ink: #ececea; --ink-2: #73736f; --ink-3: #7b7b78;
+  --bg: #0e0e0e; --ink: #ececea; --ink-2: #8a8a86; --ink-3: #7b7b78;
   --line: rgb(255 255 255 / .09); --line-2: rgb(255 255 255 / .22);
   --tile: #1a1a19; --soft: #191918; --soft-2: #222221;
   --short: #f5c518;
@@ -257,7 +257,7 @@ h1 { font-weight: 500; letter-spacing: -.004em; color: var(--ink); margin-bottom
 }
 .cap { display: flex; align-items: baseline; gap: 8px; padding-top: 9px; line-height: 1.4; }
 .cap-main { flex: 1; min-width: 0; text-wrap: pretty; }
-.no { margin-right: 6px; font-variant-numeric: tabular-nums; }
+.no { margin-right: 2px; font-variant-numeric: tabular-nums; }   /* plus the space in the markup (kept for screen readers) makes ~6px */
 /* end of the roll: the github button, nothing else */
 .fin { flex: none; align-self: center; display: flex; width: max-content; scroll-snap-align: center; }
 
@@ -341,17 +341,17 @@ h1 { font-weight: 500; letter-spacing: -.004em; color: var(--ink); margin-bottom
 .stretch:focus-visible { outline: none; }
 /* platforms: small outline badges, in ink */
 .app .plat { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 8px; vertical-align: 1px; }
-.app .plat > span { padding: 3px 5px 2px; border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent); border-radius: 5px; font-size: 10.5px; font-weight: 500; line-height: 1; letter-spacing: .01em; color: var(--ink); }
-.app .desc { text-wrap: pretty; }
+.app .plat > span { padding: 3px 5px 2px; border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent); border-radius: 5px; font-size: 11px; font-weight: 500; line-height: 1; letter-spacing: .01em; color: var(--ink); }
+.app .desc { max-width: 470px; text-wrap: pretty; }
 .app .pills { margin-top: 12px; }
 .app .pills a, .app .pills .go { position: relative; z-index: 1; } /* tag links and buttons sit above the row link */
 .app .pills .go { height: 26px; padding: 0 12px; }
 
 /* about: the same pattern as apps, text only */
-.prose { max-width: 560px; margin-top: 26px; display: grid; gap: 1.1em; text-wrap: pretty; }
+.prose { max-width: 470px;   /* ~75 characters a line at 13.5px */ margin-top: 26px; display: grid; gap: 1.1em; text-wrap: pretty; }
 .about .pills { max-width: 560px; margin-top: 22px; }
 .about .pills + .pills { margin-top: 6px; }
-.about .badge { max-width: 100%; white-space: normal; line-height: 1.3; border-radius: 15px; } /* a long tag wraps inside the column instead of poking out */
+.pills .badge { max-width: 100%; white-space: normal; padding: 4px 10px; line-height: 1.25; border-radius: 13px; } /* a long tag wraps inside the column instead of poking out */
 
 /* hello: the question, then the links, then the form; pushed to the foot of the screen */
 .outro { margin-top: auto; padding-bottom: clamp(72px, 12vh, 132px); }
@@ -492,6 +492,12 @@ h1 { font-weight: 500; letter-spacing: -.004em; color: var(--ink); margin-bottom
   .app { grid-template-columns: 44px minmax(0, 1fr); gap: 0 14px; padding: 20px 0; }
   .app-icon { width: 44px; height: 44px; border-radius: 10px; }
   .contact-form input[type="text"], .contact-form input[type="email"], .contact-form textarea { font-size: 16px; }
+  /* tap areas: at least 44px around small controls, added invisibly so the layout stays as drawn */
+  .controls a, .views button, .go, a.badge { position: relative; }   /* .mark is fixed, already a containing block */
+  .controls a::before, .mark::before, .views button::before, .go::before, a.badge::before {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+  }
   .colophon { flex-direction: column; align-items: flex-start; }
   .legal { margin-left: 0; text-align: left; }
 }

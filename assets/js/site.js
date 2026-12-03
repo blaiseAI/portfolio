@@ -14,6 +14,8 @@
   var syncTheme = function () {
     var dark = root.getAttribute('data-theme') === 'dark';
     toggle.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+    // the browser bar follows the page, not just the system
+    $$('meta[name="theme-color"]').forEach(function (m) { m.setAttribute('content', dark ? '#0e0e0e' : '#ffffff'); });
   };
   syncTheme();
   on(toggle, 'click', function () {
