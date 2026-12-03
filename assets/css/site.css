@@ -350,6 +350,14 @@ h1 { font-weight: 500; letter-spacing: -.004em; color: var(--ink); margin-bottom
 .legal a { color: inherit; text-decoration: underline; text-decoration-color: var(--line-2); text-decoration-thickness: 1px; text-underline-offset: 2px; }
 .legal a:hover { color: var(--ink); text-decoration-color: currentColor; }
 
+/* linked frames: the title underlines and the picture leans in; frames without a link stay still */
+.shot > a[href]:hover .title,
+.shot > a[href]:focus-visible .title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.shot > a[href]:hover .frame img { transform: scale(1.012); }
+.shot > a:focus-visible { outline: none; }
+.shot > a:focus-visible .frame { outline: 1.5px solid var(--ink); outline-offset: 4px; overflow: visible; }
+.shot > a:focus-visible .frame img { border-radius: var(--radius); }
+
 /* phone ------------------------------------------------------------- */
 @media (max-width: 720px) {
   :root { --gutter: 22px; --edge: 26px; --radius: 9px; }
@@ -370,6 +378,22 @@ h1 { font-weight: 500; letter-spacing: -.004em; color: var(--ink); margin-bottom
   .contact-form input[type="text"], .contact-form input[type="email"], .contact-form textarea { font-size: 16px; }
   .colophon { flex-direction: column; align-items: flex-start; }
   .legal { margin-left: 0; text-align: left; }
+}
+
+/* motion ------------------------------------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+  /* the first screen develops like a print: frames come up out of a blur, one after the other */
+  .js .frame { animation: develop 1s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 90ms + 80ms); }
+  .js .corner > * { animation: rise .9s var(--ease) backwards; }
+  .js .corner > :nth-child(2) { animation-delay: 60ms; }
+  .js .corner > :nth-child(3) { animation-delay: 120ms; }
+  .js .meter, .js .controls { animation: rise .9s var(--ease) .5s backwards; }
+}
+@keyframes develop { from { filter: blur(18px); opacity: 0; transform: scale(.97); } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  .dot::after, .star svg { animation: none !important; }
 }
 
 /* selah overlay: the real notch pause, over a dimmed page ------------ */
