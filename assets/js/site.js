@@ -128,10 +128,13 @@
   var sections = links.map(function (a) { return $(a.getAttribute('href')); });
   var fills = links.map(function (a) { return $('.fill', a); });
   var here = -1, chosen = -1;   // chosen: the item just clicked, kept lit until you scroll by hand
+  var chosenY = 0, chosenAt = 0;
   var starts = function () {
     return sections.map(function (sec, j) { return j === 0 ? 0 : sec.getBoundingClientRect().top + scrollY - innerHeight * 0.45; });
   };
   function spy() {
+    // dragging the scrollbar sends no wheel or touch event: once the page has left the spot the click led to, let go
+    if (chosen >= 0 && !hop && performance.now() - chosenAt > 1200 && Math.abs(scrollY - chosenY) > 8) chosen = -1;
     // a short last section may never reach the line: the end of the page counts as arriving
     var end = Math.max(1, root.scrollHeight - innerHeight);
     var b = starts().map(function (y) { return Math.min(y, end - 1); });
@@ -191,9 +194,10 @@
   links.forEach(function (a, i) {
     on(a, 'click', function (e) {
       e.preventDefault();
-      chosen = i;
+      var y = i === 0 ? 0 : sections[i].getBoundingClientRect().top + scrollY;
+      chosen = i; chosenAt = performance.now(); chosenY = clamp(y, 0, root.scrollHeight - innerHeight);
       spy();
-      leap(i === 0 ? 0 : sections[i].getBoundingClientRect().top + scrollY);
+      leap(y);
       var to = i === 0 ? $('h1') : sections[i];
       to.tabIndex = -1;
       to.focus({ preventScroll: true });
@@ -357,7 +361,12 @@
     measure();
     // arriving at /#apps or /#contact: the roll's height is only known now
     var t = location.hash && sections.filter(function (sec) { return sec && '#' + sec.id === location.hash; })[0];
-    if (t) { chosen = sections.indexOf(t); scrollTo(0, t.getBoundingClientRect().top + scrollY); spy(); }
+    if (t) {
+      chosen = sections.indexOf(t); chosenAt = performance.now();
+      scrollTo(0, t.getBoundingClientRect().top + scrollY);
+      chosenY = scrollY;
+      spy();
+    }
   });
   measure();
 })();
