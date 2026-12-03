@@ -56,6 +56,7 @@
   var active = 0;           // the frame the counter names
   var aim = 0, aimAt = 0;   // the frame an arrow key last asked for, and when
   var glide = null;         // a fling in progress
+  var hop = null;           // a nav jump in progress (the strip holds still while the page glides past it)
 
   var pinned = function () { return mode === 'strip' && pin.matches; };
 
@@ -75,7 +76,9 @@
   function frame(force) {
     cancelAnimationFrame(raf);
     raf = 0;
-    if (pinned()) {
+    if (pinned() && hop) {
+      // a nav jump is passing the roll: the strip holds still
+    } else if (pinned()) {
       var target = clamp(scrollY - top, 0, dist);
       // chase the target: 14% of the gap per frame, 7% right after a wheel notch
       var k = force === true || drag || still.matches ? 1 : performance.now() - lastWheel < 700 ? 0.07 : 0.14;
@@ -88,6 +91,7 @@
     }
     if (!still.matches && star) star.style.setProperty('--spin', (pinned() ? cur : scrollY + strip.scrollLeft) * 0.3 + 'deg');
     body.classList.toggle('is-float', pinned() ? scrollY > top + dist + 8 : scrollY > 8);
+    spy();
   }
   var kick = function () { if (!raf) raf = requestAnimationFrame(frame); };
 
@@ -116,6 +120,96 @@
     o = clamp(o);
     el.style.setProperty('--o', o.toFixed(3));
     el.style.visibility = o < 0.01 ? 'hidden' : '';
+  }
+
+  /* nav: it lights the section you are in, and a hairline under that word fills as you move through it
+     (the roll counts as "work") */
+  var links = $$('.controls a[href^="#"]');
+  var sections = links.map(function (a) { return $(a.getAttribute('href')); });
+  var fills = links.map(function (a) { return $('.fill', a); });
+  var here = -1, chosen = -1;   // chosen: the item just clicked, kept lit until you scroll by hand
+  var starts = function () {
+    return sections.map(function (sec, j) { return j === 0 ? 0 : sec.getBoundingClientRect().top + scrollY - innerHeight * 0.45; });
+  };
+  function spy() {
+    // a short last section may never reach the line: the end of the page counts as arriving
+    var end = Math.max(1, root.scrollHeight - innerHeight);
+    var b = starts().map(function (y) { return Math.min(y, end - 1); });
+    var i = 0;
+    b.forEach(function (y, j) { if (scrollY >= y) i = j; });
+    if (chosen >= 0) i = chosen;   // the last sections can share the page's last scroll position, so a click decides
+    fills.forEach(function (f, j) {
+      var from = b[j], to = j < b.length - 1 ? b[j + 1] : end;
+      if (f) f.style.setProperty('--p', j === i ? clamp((scrollY - from) / ((to - from) || 1)).toFixed(4) : 0);
+    });
+    if (i === here) return;
+    here = i;
+    links.forEach(function (a, j) { if (j === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+  }
+
+  // nav jumps skip the roll: the page glides as if the work were one screen tall, so the
+  // sections after it are a short trip. Scrolling by hand still rolls.
+  var ease = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+  function leap(y) {
+    stopGlide();
+    if (hop) cancelAnimationFrame(hop.raf);
+    y = clamp(y, 0, root.scrollHeight - innerHeight);
+    if (still.matches || d.hidden) { hop = null; scrollTo(0, y); frame(true); return; }
+    if (!pinned()) { hop = null; scrollTo({ top: y, behavior: 'smooth' }); return; }
+    var lo = top, hi = top + dist;   // the pinned stretch, folded away
+    var fold = function (v) { return v <= lo ? v : v >= hi ? v - dist : lo; };
+    var real = function (v) { return v <= lo ? v : v + dist; };
+    var v0 = fold(scrollY), v1 = fold(y), t0 = performance.now();
+    var ms = clamp(380 + Math.abs(v1 - v0) * 0.28, 450, 950);
+    if (v0 === v1) { scrollTo(0, y); return; }
+    var r = stage.getBoundingClientRect();
+    if (r.bottom <= 0 || r.top >= innerHeight) {   // the roll is off screen: set it where this jump will land
+      cur = clamp(y - top, 0, dist);
+      strip.style.transform = 'translate3d(' + (-cur) + 'px,0,0)';
+      paint(cur, dist, reel.clientWidth);
+    }
+    hop = { raf: 0 };
+    var step = function (now) {
+      var t = clamp((now - t0) / ms);
+      scrollTo(0, real(v0 + (v1 - v0) * ease(t)));
+      if (t < 1) { hop.raf = requestAnimationFrame(step); return; }
+      hop = null;
+      var rr = stage.getBoundingClientRect();   // landed: if the roll is off screen, snap it to where the scroll says
+      frame(rr.bottom <= 0 || rr.top >= innerHeight);
+    };
+    hop.raf = requestAnimationFrame(step);
+  }
+  var unhop = function () { if (hop) { cancelAnimationFrame(hop.raf); hop = null; kick(); } };
+  ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (ev) { on(window, ev, unhop, { passive: true }); });
+  ['wheel', 'touchstart', 'keydown'].forEach(function (ev) {
+    on(window, ev, function (e) { if (chosen >= 0 && !(ev === 'keydown' && links.indexOf(e.target) >= 0)) { chosen = -1; kick(); } }, { passive: true });
+  });
+
+  // the browser moved us (back/forward, the skip link): whatever was lit by a click no longer applies
+  ['hashchange', 'popstate'].forEach(function (ev) { on(window, ev, function () { chosen = -1; kick(); }); });
+
+  links.forEach(function (a, i) {
+    on(a, 'click', function (e) {
+      e.preventDefault();
+      chosen = i;
+      spy();
+      leap(i === 0 ? 0 : sections[i].getBoundingClientRect().top + scrollY);
+      var to = i === 0 ? $('h1') : sections[i];
+      to.tabIndex = -1;
+      to.focus({ preventScroll: true });
+      history.replaceState(null, '', i === 0 ? location.pathname : a.getAttribute('href'));
+    });
+  });
+
+  // the mark: BS takes over top left once the intro's name has scrolled off the top
+  // (on desktop that is after the roll, when the page itself moves on), and it leads back up
+  var mark = $('.mark'), name = $('.corner h1');
+  if (mark && name && 'IntersectionObserver' in window) {
+    new IntersectionObserver(function (en) {
+      var e = en[0];
+      body.classList.toggle('is-gone', !e.isIntersecting && e.boundingClientRect.top < 0);
+    }, { rootMargin: '-16px 0px 0px 0px' }).observe(name);
+    on(mark, 'click', function (e) { e.preventDefault(); links[0].click(); });
   }
 
   /* input */
@@ -232,6 +326,11 @@
   on(pin, 'change', measure);
   if ('ResizeObserver' in window) new ResizeObserver(function () { measure(); }).observe(reel);
   if (d.fonts && d.fonts.ready) d.fonts.ready.then(measure);
-  on(window, 'load', measure);
+  on(window, 'load', function () {
+    measure();
+    // arriving at /#apps or /#contact: the roll's height is only known now
+    var t = location.hash && sections.filter(function (sec) { return sec && '#' + sec.id === location.hash; })[0];
+    if (t) { chosen = sections.indexOf(t); scrollTo(0, t.getBoundingClientRect().top + scrollY); spy(); }
+  });
   measure();
 })();
