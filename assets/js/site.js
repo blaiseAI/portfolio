@@ -51,7 +51,10 @@
   var raf = 0;
   var centers = [];         // frame centres along the strip
   var lastWheel = -1e4;     // time of the last mouse-wheel notch, for a softer ease
-  var drag = null;          // set while the roll is being dragged (section: drag)
+  var drag = null;          // set while the roll is being dragged
+  var active = 0;           // the frame the counter names
+  var aim = 0, aimAt = 0;   // the frame an arrow key last asked for, and when
+  var glide = null;         // a fling in progress
 
   var pinned = function () { return mode === 'strip' && pin.matches; };
 
@@ -98,6 +101,7 @@
     }
     var best = 0;
     centers.forEach(function (c, i) { if (Math.abs(c - fx) < Math.abs(centers[best] - fx)) best = i; });
+    active = best;
     var label = String(best + 1);
     if (label.length < 2) label = '0' + label;
     if (count.textContent !== label) count.textContent = label;
@@ -120,6 +124,99 @@
       scrollBy(0, e.deltaX * (e.deltaMode === 1 ? 16 : 1));
     }
   }, { passive: false });
+
+  /* drag the roll with a mouse (touch scrolls natively); let go mid-swipe and it keeps gliding */
+  var swallow = false;
+  var stopGlide = function () { if (glide) { cancelAnimationFrame(glide.raf); glide = null; } };
+  function fling(v) { // v: px per ms down the page, which is along the roll
+    stopGlide();
+    if (still.matches || d.hidden || Math.abs(v) < 0.05) return;
+    glide = { v: v, t: performance.now(), y: scrollY, raf: 0 };
+    var step = function (now) {
+      var dt = Math.min(32, now - glide.t), max = root.scrollHeight - innerHeight;
+      glide.t = now;
+      glide.y += glide.v * dt;
+      glide.v *= Math.exp(-dt / 325);   // the decay of an iOS flick
+      if (glide.y <= 0 || glide.y >= max) { glide.y = clamp(glide.y, 0, max); glide.v = 0; }
+      scrollTo(0, glide.y);
+      if (Math.abs(glide.v) > 0.01) glide.raf = requestAnimationFrame(step); else glide = null;
+    };
+    glide.raf = requestAnimationFrame(step);
+  }
+  ['touchstart', 'keydown', 'pointerdown'].forEach(function (ev) { on(window, ev, stopGlide, { passive: true }); }); // any new input wins
+
+  on(reel, 'pointerdown', function (e) {
+    if (!pinned() || e.pointerType !== 'mouse' || e.button !== 0) return;
+    e.preventDefault();
+    stopGlide();
+    drag = { x: e.clientX, y: scrollY, id: e.pointerId, moved: false, trail: [] };
+  });
+  on(window, 'pointermove', function (e) {
+    if (!drag) return;
+    var dx = e.clientX - drag.x;
+    if (!drag.moved && Math.abs(dx) > 5) {
+      drag.moved = true;
+      reel.classList.add('is-dragging');
+      try { reel.setPointerCapture(drag.id); } catch (err) {}
+    }
+    if (drag.moved) {
+      scrollTo(0, drag.y - dx);
+      drag.trail.push([performance.now(), e.clientX]);
+      if (drag.trail.length > 6) drag.trail.shift();
+    }
+  });
+  var drop = function () {
+    if (!drag) return;
+    swallow = drag.moved;
+    // let go while still moving and the roll carries on; let go after holding still and it stays put
+    var now = performance.now(), recent = drag.trail.filter(function (p) { return now - p[0] < 100; });
+    if (drag.moved && recent.length > 1 && now - recent[recent.length - 1][0] < 60) {
+      var a = recent[0], b = recent[recent.length - 1];
+      fling(clamp(-(b[1] - a[1]) / ((b[0] - a[0]) || 1), -6, 6));
+    }
+    drag = null;
+    reel.classList.remove('is-dragging');
+    setTimeout(function () { swallow = false; });
+  };
+  on(window, 'pointerup', drop);
+  on(window, 'pointercancel', drop);
+  on(reel, 'click', function (e) { if (swallow) { e.preventDefault(); e.stopPropagation(); } }, true);
+  on(reel, 'dragstart', function (e) { e.preventDefault(); });
+
+  /* arrow keys step frame by frame */
+  var behavior = function (instant) { return instant || still.matches ? 'auto' : 'smooth'; };
+  function go(i, instant) {   // centre frame i (never quite at the ends, so it stays a frame and not "the start")
+    aim = i = clamp(i, 0, shots.length - 1);
+    aimAt = Date.now();
+    if (pinned()) scrollTo({ top: top + clamp(centers[i] - reel.clientWidth / 2, 9, dist - 9), behavior: behavior(instant) });
+    else strip.scrollTo({ left: clamp(centers[i] - strip.clientWidth / 2, 9, strip.scrollWidth - strip.clientWidth - 9), behavior: behavior(instant) });
+  }
+  var rewind = function () { if (pinned()) scrollTo({ top: 0, behavior: behavior() }); else strip.scrollTo({ left: 0, behavior: behavior() }); };
+  var toEnd = function () { if (pinned()) scrollTo({ top: top + dist, behavior: behavior() }); else strip.scrollTo({ left: strip.scrollWidth, behavior: behavior() }); };
+
+  on(window, 'keydown', function (e) {
+    var dir = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!dir || mode !== 'strip' || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || body.classList.contains('selah-on')) return;
+    var rr = reel.getBoundingClientRect();
+    if (pinned() ? scrollY > top + dist + innerHeight / 2 : rr.bottom < 0 || rr.top > innerHeight) return;   // roll is off screen
+    e.preventDefault();
+    var x = pinned() ? cur : strip.scrollLeft, max = pinned() ? dist : strip.scrollWidth - strip.clientWidth;
+    var base = x < 8 ? -1 : max > 0 && x > max - 8 ? shots.length : active;
+    var n = (Date.now() - aimAt < 600 ? aim : base) + dir;   // keys pressed in quick succession build on each other
+    aimAt = Date.now();
+    if (n < 0) { aim = -1; return rewind(); }
+    if (n >= shots.length) { aim = shots.length; return toEnd(); }
+    go(n);
+  });
+
+  // tabbing keeps the focused frame on screen
+  on(strip, 'focusin', function (e) {
+    reel.scrollLeft = 0;
+    if (!pinned()) return;
+    var s = e.target.closest('.shot');
+    if (s) go(shots.indexOf(s), true); else scrollTo(0, top + dist);
+  });
 
   on(window, 'resize', function () { requestAnimationFrame(measure); });
   on(pin, 'change', measure);
