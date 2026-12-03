@@ -13,7 +13,6 @@
   var toggle = $('#themeToggle');
   var syncTheme = function () {
     var dark = root.getAttribute('data-theme') === 'dark';
-    toggle.textContent = dark ? 'light' : 'dark';
     toggle.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
   };
   syncTheme();
