@@ -256,6 +256,51 @@ h1 { font-weight: 500; letter-spacing: -.004em; color: var(--ink); margin-bottom
 /* end of the roll: the github button, nothing else */
 .fin { flex: none; align-self: center; display: flex; width: max-content; scroll-snap-align: center; }
 
+/* progressive blur edges: eight overlapping bands, each blurring twice as much as the last, so the blur
+   ramps up on a curve. No tint on top: the work keeps its own colour right into the edge. */
+.edge {
+  position: absolute;
+  z-index: 2;
+  top: -22px;
+  bottom: -14px;
+  width: 30px;
+  --bk: .35;
+  --dir: to left;
+  pointer-events: none;
+}
+.edge-l { left: 0; --o: 0; }
+.edge-r { right: 0; --dir: to right; }
+.edge-t {
+  position: fixed;
+  z-index: 15;
+  inset: 0 0 auto;
+  width: auto;
+  height: 76px;
+  --dir: to top;
+  --bk: .75;
+  --o: 0;
+  visibility: hidden;
+  transition: visibility 0s .3s;
+}
+.edge-t > * { transition: opacity .3s; }
+.is-float .edge-t { --o: 1; visibility: visible; transition: none; }
+.edge > * { position: absolute; inset: 0; opacity: var(--o, 1); }
+.edge i {
+  -webkit-backdrop-filter: blur(calc(var(--b) * var(--bk, 1)));
+  backdrop-filter: blur(calc(var(--b) * var(--bk, 1)));
+  --m: linear-gradient(var(--dir), #0000 calc(var(--n) * 12.5%), #000 calc((var(--n) + 1) * 12.5%) calc((var(--n) + 2) * 12.5%), #0000 calc((var(--n) + 3) * 12.5%));
+  -webkit-mask: var(--m);
+  mask: var(--m);
+}
+.edge i:nth-child(1) { --n: 0; --b: .5px; }
+.edge i:nth-child(2) { --n: 1; --b: 1px; }
+.edge i:nth-child(3) { --n: 2; --b: 2px; }
+.edge i:nth-child(4) { --n: 3; --b: 4px; }
+.edge i:nth-child(5) { --n: 4; --b: 8px; }
+.edge i:nth-child(6) { --n: 5; --b: 16px; }
+.edge i:nth-child(7) { --n: 6; --b: 24px; }
+.edge i:nth-child(8) { --n: 7; --b: 36px; }
+
 /* meter under the strip: count, hint and the strip / grid switch */
 .meter { position: relative; z-index: 3; display: flex; align-items: center; gap: 14px; height: 28px; margin-top: 6px; line-height: 1; user-select: none; }
 .count { font-variant-numeric: tabular-nums; min-width: 5ch; }
@@ -374,6 +419,7 @@ h1 { font-weight: 500; letter-spacing: -.004em; color: var(--ink); margin-bottom
     overflow-y: visible;
     cursor: grab;
   }
+  .js [data-view="strip"] .reel .edge { top: -60px; bottom: -60px; --bk: 1; width: clamp(110px, 17vw, 300px); }
   .js [data-view="strip"] .reel.is-dragging { cursor: grabbing; }
   .js [data-view="strip"] .reel.is-dragging a { pointer-events: none; }
   .js [data-view="strip"] .strip {

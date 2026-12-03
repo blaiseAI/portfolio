@@ -42,6 +42,7 @@
   if (!reel) return;
   var shots = $$('.shot', strip);
   var count = $('.count b'), star = $('.star svg');
+  var edgeL = $('.edge-l'), edgeR = $('.edge-r');
   var pin = matchMedia('(min-width: 721px) and (min-height: 560px) and (hover: hover) and (pointer: fine)');
 
   var mode = 'strip';       // 'strip' | 'grid'
@@ -99,6 +100,8 @@
       if (x < a) fx = x + centers[0] + (half - centers[0]) * clamp(x / a);
       else if (x > b) fx = x + half + (centers[n - 1] - max - half) * clamp((x - b) / ((max - b) || 1));
     }
+    fade(edgeL, x / 140);
+    fade(edgeR, (max - x) / 140);
     var best = 0;
     centers.forEach(function (c, i) { if (Math.abs(c - fx) < Math.abs(centers[best] - fx)) best = i; });
     active = best;
@@ -106,6 +109,13 @@
     if (label.length < 2) label = '0' + label;
     if (count.textContent !== label) count.textContent = label;
     if (x > 24) body.classList.add('is-moved');
+  }
+
+  // the side edges fade in over the first and last 140px of the roll, so the first and last frames sit clean
+  function fade(el, o) {
+    o = clamp(o);
+    el.style.setProperty('--o', o.toFixed(3));
+    el.style.visibility = o < 0.01 ? 'hidden' : '';
   }
 
   /* input */
